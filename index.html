@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Database Pasal | Kepolisian Wexiano</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #020617;
+            --primary-cyan: #00f2ff;
+            --secondary-blue: #0ea5e9;
+            --glass: rgba(15, 23, 42, 0.85);
+            --border: rgba(0, 242, 255, 0.15);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --danger: #f43f5e;
+            --wexiano-gold: #fbbf24;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        html.lenis { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        .glow {
+            position: fixed;
+            width: 60vw; height: 60vw;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 242, 255, 0.03) 0%, transparent 70%);
+            z-index: -1; pointer-events: none;
+        }
+        .glow-1 { top: -15%; left: -15%; }
+
+        /* --- STICKY TOP INTERFACE --- */
+        .top-interface {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            border-bottom: 2px solid var(--primary-cyan);
+            padding: clamp(10px, 3vw, 20px) 0;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            transform: translateY(-20px);
+            opacity: 0;
+        }
+
+        .calc-container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .wexiano-header {
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding-bottom: 8px;
+        }
+
+        .wexiano-header p {
+            font-size: clamp(0.55rem, 1.8vw, 0.65rem);
+            color: var(--text-dim);
+            letter-spacing: 4px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .wexiano-header h1 {
+            font-size: clamp(1.1rem, 5vw, 1.8rem);
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .wexiano-header h1 span {
+            color: var(--primary-cyan);
+            text-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+        }
+
+        .calc-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.03);
+            padding: clamp(8px, 2vw, 15px);
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .stat-label { font-size: 0.6rem; color: var(--text-dim); text-transform: uppercase; display: block; margin-bottom: 2px; }
+        .stat-val { font-family: 'JetBrains Mono', monospace; font-size: clamp(0.9rem, 4vw, 1.25rem); font-weight: 800; color: var(--primary-cyan); }
+        .stat-val.jail { color: var(--danger); }
+        .stat-val.impound { color: var(--wexiano-gold); }
+
+        .selected-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 55px;
+            overflow-y: auto;
+            padding: 6px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+        }
+
+        .tag {
+            background: rgba(0, 242, 255, 0.15);
+            border: 1px solid var(--primary-cyan);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .tag span { cursor: pointer; color: var(--danger); font-weight: 900; }
+
+        .btn-reset {
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        /* --- CONTENT --- */
+        .content {
+            width: 90%;
+            max-width: 1100px;
+            margin: 30px auto;
+        }
+
+        .section { margin-bottom: 40px; opacity: 0; transform: translateY(20px); }
+        .section h2 { 
+            color: var(--primary-cyan); 
+            font-size: clamp(1rem, 4vw, 1.2rem); 
+            margin-bottom: 15px; 
+            text-transform: uppercase;
+            border-left: 4px solid var(--primary-cyan);
+            padding-left: 10px;
+        }
+
+        .table-wrapper {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        table { width: 100%; border-collapse: collapse; min-width: 550px; }
+        th { 
+            background: rgba(0, 242, 255, 0.03); 
+            color: var(--primary-cyan); 
+            text-align: left; 
+            padding: 12px 15px; 
+            font-size: 0.65rem; 
+            text-transform: uppercase; 
+            border-bottom: 1px solid var(--border);
+        }
+        td { padding: 12px 15px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.85rem; cursor: pointer; }
+        tr:hover td { background: rgba(0, 242, 255, 0.08); }
+
+        .code { font-family: 'JetBrains Mono', monospace; color: var(--primary-cyan); background: rgba(0,242,255,0.1); padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; }
+
+        @media (max-width: 600px) {
+            .calc-stats { grid-template-columns: 1fr; gap: 5px; }
+            .stat-card { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glow glow-1"></div>
+
+    <div class="top-interface">
+        <div class="calc-container">
+            <div class="wexiano-header">
+                <p>DIVISI HUKUM & PROTOKOL</p>
+                <h1>KEPOLISIAN <span>WEXIANO</span></h1>
+            </div>
+
+            <div class="calc-stats">
+                <div class="stat-card"><span class="stat-label">Total Denda</span><span class="stat-val" id="total-fine">$0</span></div>
+                <div class="stat-card"><span class="stat-label">Total Penjara</span><span class="stat-val jail" id="total-time">0 Bln</span></div>
+                <div class="stat-card"><span class="stat-label">Sita Kendaraan</span><span class="stat-val impound" id="total-impound">0 Hari</span></div>
+            </div>
+            
+            <div class="selected-tags" id="tag-container">
+                <span style="color: var(--text-dim); font-size: 0.7rem; width: 100%; text-align: center;">Pilih pasal untuk hitung denda...</span>
+            </div>
+
+            <button class="btn-reset" onclick="resetCalc()">Reset Kalkulator</button>
+        </div>
+    </div>
+
+    <div class="content" id="main-content"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+
+    <script>
+        const OFFENCE_DATA = {
+            A: { title: 'Pasal A - Lalu Lintas', offences: [
+                { code: 'A01', description: 'Berkendara tidak memiliki SIM', fine: 5000, time: 0, impound: 1 },
+                { code: 'A02', description: 'Berkendara Secara Ugal - Ugalan', fine: 10000, time: 0, impound: 1 },
+                { code: 'A03', description: 'Parkir Sembarangan', fine: 15000, time: 0, impound: 1 },
+                { code: 'A04', description: 'Kendaraan tidak memiliki plat nomor', fine: 6000, time: 0, impound: 1 },
+                { code: 'A05', description: 'Kabur dari Kecelakaan', fine: 18000, time: 5, impound: 1 },
+                { code: 'A06', description: 'Kecelakaan hingga menimbulkan korban jiwa', fine: 20000, time: 10, impound: 2 },
+                { code: 'A07', description: 'Mengemudi Melawan Arus', fine: 14000, time: 0, impound: 0 },
+                { code: 'A08', description: 'Mengangkut Penumpang Lebih dari Kapasitas', fine: 10000, time: 0, impound: 0 },
+                { code: 'A09', description: 'Menghindar saat diberhentikan petugas', fine: 15000, time: 10, impound: 1 },
+                { code: 'A10', description: 'Menabrak Rambu Lalu Lintas', fine: 12000, time: 0, impound: 0 },
+                { code: 'A11', description: 'Modifikasi Ilegal (Nitro & Knalpot Api)', fine: 14500, time: 0, impound: 1 },
+                { code: 'A12', description: 'Balap Liar', fine: 50000, time: 15, impound: 2 },
+                { code: 'A13', description: 'Menerobos barikade kepolisian', fine: 20000, time: 0, impound: 1 },
+                { code: 'A14', description: 'Mengemudi dalam keadaan mabuk', fine: 20000, time: 5, impound: 2 },
+                { code: 'A15', description: 'Mengemudi dengan kecepatan berlebihan', fine: 10000, time: 0, impound: 1 },
+                { code: 'A16', description: 'Tidak memberikan prioritas kepada pejalan kaki', fine: 15000, time: 0, impound: 0 },
+                { code: 'A17', description: 'Menggunakan ponsel saat mengemudi', fine: 5000, time: 0, impound: 0 },
+                { code: 'A18', description: 'Tidak menggunakan sabuk pengaman', fine: 8000, time: 0, impound: 0 },
+                { code: 'A19', description: 'Melanggar lampu lalu lintas', fine: 8000, time: 0, impound: 1 },
+                { code: 'A20', description: 'Tidak memberikan lampu sen saat berbelok', fine: 7000, time: 0, impound: 0 }
+            ]},
+            B: { title: 'Pasal B - Pelanggaran Umum', offences: [
+                { code: 'B01', description: 'Kekerasan Ringan', fine: 25000, time: 10, impound: 0 },
+                { code: 'B02', description: 'Meludah Sembarangan', fine: 10500, time: 5, impound: 0 },
+                { code: 'B03', description: 'Buang air kecil atau besar sembarangan', fine: 11000, time: 5, impound: 0 },
+                { code: 'B04', description: 'Mengganggu / menipu petugas saat bertugas', fine: 16000, time: 8, impound: 0 },
+                { code: 'B05', description: 'Menyebarkan ujaran buruk individu / kelompok', fine: 30000, time: 12, impound: 0 },
+                { code: 'B06', description: 'Berkelahi ditempat umum', fine: 17500, time: 15, impound: 0 },
+                { code: 'B07', description: 'Gangguan Ketertiban Umum', fine: 19000, time: 10, impound: 1 },
+                { code: 'B08', description: 'Pencurian', fine: 30000, time: 18, impound: 1 },
+                { code: 'B09', description: 'Vandalisme', fine: 25000, time: 13, impound: 0 },
+                { code: 'B10', description: 'Menggunakan atribut milik instansi secara ilegal', fine: 17500, time: 8, impound: 0 },
+                { code: 'B11', description: 'Menyamar sebagai petugas instansi untuk keuntungan pribadi', fine: 18000, time: 10, impound: 0 },
+                { code: 'B12', description: 'Percobaan suap terhadap petugas', fine: 18500, time: 12, impound: 0 },
+                { code: 'B13', description: 'Memberikan laporan/informasi palsu kepada petugas', fine: 15000, time: 12, impound: 0 },
+                { code: 'B14', description: 'Memiliki hewan yang dilindungi (hiu & penyu)', fine: 55000, time: 13, impound: 0 },
+                { code: 'B15', description: 'Memperjualbelikan hewan yang dilindungi', fine: 70000, time: 15, impound: 0 },
+                { code: 'B16', description: 'Mengumpulkan massa untuk menciptakan kekacauan', fine: 95000, time: 25, impound: 0 },
+                { code: 'B17', description: 'Ikut dalam kerusuhan yang menyebabkan kerugian', fine: 100000, time: 20, impound: 0 },
+                { code: 'B18', description: 'Menolak membubarkan diri', fine: 20000, time: 8, impound: 0 },
+                { code: 'B19', description: 'Melakukan penghakiman secara sepihak', fine: 85000, time: 20, impound: 0 },
+                { code: 'B20', description: 'Melakukan aktivitas pemburuan tanpa lisensi pemburu', fine: 65000, time: 15, impound: 0 },
+                { code: 'B21', description: 'Melanggar jam malam', fine: 11000, time: 5, impound: 0 },
+                { code: 'B22', description: 'Mengganggu ketenteraman umum dengan suara keras', fine: 11500, time: 8, impound: 0 },
+                { code: 'B23', description: 'Menghina simbol negara atau instansi', fine: 75000, time: 15, impound: 0 },
+                { code: 'B24', description: 'Menolak perintah sah dari petugas', fine: 85000, time: 10, impound: 0 },
+                { code: 'B25', description: 'Melakukan tindakan asusila di tempat umum', fine: 95000, time: 12, impound: 0 },
+                { code: 'B26', description: 'Mencoba melarikan diri', fine: 19500, time: 10, impound: 0 }
+            ]},
+            C: { title: 'Pasal C - Kejahatan Terhadap Properti', offences: [
+                { code: 'C01', description: 'Memasuki properti pribadi tanpa izin', fine: 13000, time: 10, impound: 0 },
+                { code: 'C02', description: 'Memasuki properti pemerintah tanpa izin', fine: 15000, time: 11, impound: 0 },
+                { code: 'C03', description: 'Merusak properti pribadi atau pemerintah', fine: 35000, time: 15, impound: 0 },
+                { code: 'C04', description: 'Membakar properti', fine: 32000, time: 25, impound: 0 },
+                { code: 'C05', description: 'Tempat distribusi barang ilegal', fine: 39000, time: 30, impound: 0 },
+                { code: 'C06', description: 'Membobol properti (Niat mencuri)', fine: 40000, time: 23, impound: 0 },
+                { code: 'C07', description: 'Graffiti tanpa izin', fine: 33000, time: 8, impound: 0 },
+                { code: 'C08', description: 'Poster/Spanduk tanpa izin', fine: 29000, time: 5, impound: 0 },
+                { code: 'C09', description: 'Mengganggu properti bersama', fine: 27000, time: 12, impound: 0 },
+                { code: 'C10', description: 'Mengubah fungsi properti', fine: 50000, time: 20, impound: 0 }
+            ]},
+            D: { title: 'Pasal D - Narkotika', offences: [
+               { code: 'D01', description: 'Berada ditempat narkotika', fine: 20000, time: 15, impound: 0 },
+              { code: 'D02', description: 'Terlibat dalam pembuatan narkotika', fine: 70000, time: 20, impound: 0 },
+              { code: 'D03', description: 'Menjual atau mendistribusikan narkotika', fine: 80000, time: 30, impound: 0 },
+              { code: 'D04-1', description: 'Membawa Kanabis [1-10 pcs]', fine: 10000, time: 15, impound: 0 },
+              { code: 'D04-2', description: 'Membawa Kanabis [11-25 pcs]', fine: 15000, time: 16, impound: 0 },
+              { code: 'D04-3', description: 'Membawa Kanabis [>25 pcs]', fine: 25000, time: 20, impound: 0 },
+              { code: 'D05-1', description: 'Membawa Marijuana [1-5 pcs]', fine: 30000, time: 25, impound: 0 },
+              { code: 'D05-2', description: 'Membawa Marijuana [6-10 pcs]', fine: 35000, time: 30, impound: 0 },
+              { code: 'D05-3', description: 'Membawa Marijuana [>10 pcs]', fine: 40000, time: 35, impound: 0 },
+              { code: 'D06', description: 'Menyimpan peralatan untuk konsumsi narkotika', fine: 22000, time: 12, impound: 0 },
+              { code: 'D07', description: 'Transportasi bahan kimia untuk narkotika', fine: 55000, time: 25, impound: 0 },
+              { code: 'D08', description: 'Memiliki resep palsu narkotika', fine: 47000, time: 18, impound: 0 },
+              { code: 'D09', description: 'Pencabutan Kanabis', fine: 25000, time: 15, impound: 0 },
+              { code: 'D10', description: 'Kepemilikan Srimulat', fine: 10000, time: 10, impound: 0 },
+              { code: 'D11', description: 'Kepemilikan Sabu', fine: 10000, time: 13, impound: 0 },
+              { code: 'D12', description: 'Menyimpan Narkotika di bagasi kendaraan', fine: 15000, time: 13, impound: 0 }
+            ]},
+            E: { title: 'Pasal E - Senjata & Barang Terlarang', offences: [
+                { code: 'E01', description: 'Menyalahgunakan sajam/sumpul', fine: 60000, time: 10, impound: 0 },
+                { code: 'E02-1', description: 'Senpi Ilegal (FIRST CLASS)', fine: 65000, time: 12, impound: 0 },
+                { code: 'E02-2', description: 'Senpi Ilegal (SECOND CLASS)', fine: 75000, time: 15, impound: 0 },
+                { code: 'E02-3', description: 'Senpi Ilegal (THIRD CLASS)', fine: 85000, time: 20, impound: 0 },
+                { code: 'E03', description: 'Kepemilikan kevlar', fine: 25000, time: 10, impound: 0 },
+                { code: 'E05', description: 'Bahan peledak ilegal', fine: 100000, time: 30, impound: 0 },
+                { code: 'E07', description: 'Uang Merah (0 > 5k)', fine: 15000, time: 14, impound: 0 },
+                { code: 'E11', description: 'Uang Merah (100k > 200k)', fine: 40000, time: 30, impound: 0 }
+            ]},
+            F: { title: 'Pasal F - Kejahatan & Terorisme', offences: [
+                { code: 'F01', description: 'Pembegalan', fine: 50000, time: 15, impound: 2 },
+              { code: 'F02', description: 'Perampokan Warung', fine: 55000, time: 17, impound: 2 },
+              { code: 'F03', description: 'Pencurian Mobil (Car Stealing)', fine: 40000, time: 12, impound: 0 },
+              { code: 'F04', description: 'Penyerangan kepada instansi yang sedang bertugas', fine: 26000, time: 10, impound: 0 },
+              { code: 'F05', description: 'Melakukan penyanderaan terhadap warga/instansi', fine: 70000, time: 15, impound: 0 },
+              { code: 'F06', description: 'Peperangan bersenjata antar kelompok', fine: 75000, time: 25, impound: 0 },
+              { code: 'F07', description: 'Pencurian dengan kekerasan', fine: 85000, time: 20, impound: 0 },
+              { code: 'F08', description: 'Perampokan bersenjata', fine: 100000, time: 30, impound: 0 },
+              { code: 'F09', description: 'Penyerangan terhadap fasilitas penting', fine: 60000, time: 18, impound: 0 },
+              { code: 'F10', description: 'Pemerasan dengan ancaman', fine: 85000, time: 16, impound: 0 },
+              { code: 'F11', description: 'Terorisme (Potensi Persidangan)', fine: 100000, time: 30, impound: 0 },
+              { code: 'F12', description: 'Penyanderaan Massal (Potensi Persidangan)', fine: 100000, time: 30, impound: 0 },
+              { code: 'F13', description: 'Pembunuhan (Potensi Persidangan)', fine: 100000, time: 30, impound: 0 },
+              { code: 'F14', description: 'Pengkhianatan terhadap negara (Potensi Persidangan)', fine: 100000, time: 30, impound: 0 },
+              { code: 'F15', description: 'Perampokan Bank Flecca', fine: 25000, time: 30, impound: 0 },
+              { code: 'F16', description: 'Penembakan ke warga atau ke kepolisian', fine: 35000, time: 40, impound: 0 }
+            ]},
+            G: { title: 'Pasal G - Ekonomi', offences: [
+                { code: 'G01', description: 'Pencucian uang', fine: 100000, time: 20, impound: 0 },
+              { code: 'G02', description: 'Penipuan bisnis', fine: 20000, time: 15, impound: 0 },
+              { code: 'G03', description: 'Pemalsuan dokumen keuangan', fine: 15000, time: 18, impound: 0 },
+              { code: 'G04', description: 'Penghindaran pajak', fine: 13000, time: 12, impound: 0 },
+              { code: 'G05', description: 'Perdagangan ilegal', fine: 34000, time: 22, impound: 0 },
+              { code: 'G06', description: 'Penyelundupan barang', fine: 45000, time: 20, impound: 0 }
+            ]},
+            H: { title: 'Pasal H - Perilaku Tidak Wajar', offences: [
+                { code: 'H01', description: 'Perilaku Membahayakan Diri Sendiri', fine: 30000, time: 5, impound: 0 },
+              { code: 'H02', description: 'Penyalahgunaan Informasi Pribadi Orang Lain', fine: 20000, time: 8, impound: 0 },
+              { code: 'H03', description: 'Penyerangan Tanpa Motif yang Jelas', fine: 85000, time: 15, impound: 0 },
+              { code: 'H04', description: 'Penggunaan Kendaraan sebagai Senjata', fine: 95000, time: 12, impound: 1 },
+              { code: 'H05', description: 'Tindakan Provokatif di Tempat Umum', fine: 55000, time: 3, impound: 0 },
+              { code: 'H06', description: 'Tindakan Curang atau Tidak Jujur', fine: 45000, time: 18, impound: 0 }
+            ]}
+        };
+
+        let selectedPassals = [];
+
+        function renderAll() {
+            const container = document.getElementById('main-content');
+            for(const key in OFFENCE_DATA) {
+                const sec = OFFENCE_DATA[key];
+                container.innerHTML += `
+                    <div class="section reveal-item">
+                        <h2>${sec.title}</h2>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>Kode</th><th>Keterangan</th><th>Denda</th><th>Jail</th><th>Sita</th></tr></thead>
+                                <tbody>
+                                    ${sec.offences.map(o => `
+                                        <tr onclick='addPassal(${JSON.stringify(o)})'>
+                                            <td><span class="code">${o.code}</span></td>
+                                            <td>${o.description}</td>
+                                            <td style="color:#10b981; font-weight:700;">$${o.fine.toLocaleString()}</td>
+                                            <td style="color:#f43f5e; font-weight:600;">${o.time} B</td>
+                                            <td style="color:#fbbf24; font-weight:600;">${o.impound} H</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+            initEffects();
+        }
+
+        function addPassal(obj) {
+            selectedPassals.push(obj);
+            updateUI();
+        }
+
+        function removePassal(idx) {
+            selectedPassals.splice(idx, 1);
+            updateUI();
+        }
+
+        function resetCalc() {
+            selectedPassals = [];
+            updateUI();
+        }
+
+        function updateUI() {
+            const tagBox = document.getElementById('tag-container');
+            const fineBox = document.getElementById('total-fine');
+            const timeBox = document.getElementById('total-time');
+            const impBox = document.getElementById('total-impound');
+
+            if(selectedPassals.length === 0) {
+                tagBox.innerHTML = '<span style="color: var(--text-dim); font-size: 0.7rem; width: 100%; text-align: center;">Pilih pasal untuk hitung denda...</span>';
+                fineBox.innerText = "$0"; timeBox.innerText = "0 Bln"; impBox.innerText = "0 Hari";
+                return;
+            }
+
+            let f=0, t=0, i=0; tagBox.innerHTML = '';
+            selectedPassals.forEach((p, idx) => {
+                f+=p.fine; t+=p.time; i+=p.impound;
+                const tag = document.createElement('div');
+                tag.className = 'tag';
+                tag.innerHTML = `${p.code} <span onclick="event.stopPropagation(); removePassal(${idx})">×</span>`;
+                tagBox.appendChild(tag);
+                gsap.from(tag, { scale: 0.7, opacity: 0, duration: 0.2 });
+            });
+            fineBox.innerText = "$" + f.toLocaleString();
+            timeBox.innerText = t + " Bln";
+            impBox.innerText = i + " Hari";
+        }
+
+        function initEffects() {
+            const lenis = new Lenis();
+            function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+            requestAnimationFrame(raf);
+
+            gsap.registerPlugin(ScrollTrigger);
+            gsap.to(".top-interface", { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" });
+
+            document.querySelectorAll('.reveal-item').forEach(el => {
+                gsap.to(el, {
+                    scrollTrigger: { trigger: el, start: "top 95%" },
+                    opacity: 1, y: 0, duration: 0.6
+                });
+            });
+        }
+
+        window.onload = renderAll;
+    </script>
+</body>
+</html>
